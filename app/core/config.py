@@ -6,8 +6,8 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
 
-    # OpenRouter API
-    OPENROUTER_API_KEY: str = ""
+    # Hugging Face API
+    HUGGINGFACE_API_KEY: str = ""
 
     # WhatsApp Cloud API
     WHATSAPP_VERIFY_TOKEN: str = ""

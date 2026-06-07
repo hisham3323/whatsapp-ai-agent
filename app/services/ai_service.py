@@ -9,13 +9,14 @@ async def generate_ai_response(
     user_message: str, 
     system_prompt: str, 
     user_phone: str, 
-    model: str = "openrouter/free" 
+    model: str = "mistralai/Mistral-7B-Instruct-v0.2" 
 ) -> str:
     """
-    Calls OpenRouter and uses the PostgreSQL database for permanent memory.
+    Calls Hugging Face Inference API and uses the PostgreSQL database for permanent memory.
     """
-    if not settings.OPENROUTER_API_KEY:
-        logger.warning("OPENROUTER_API_KEY is missing.")
+    # Changed from OPENROUTER_API_KEY to HUGGINGFACE_API_KEY
+    if not settings.HUGGINGFACE_API_KEY:
+        logger.warning("HUGGINGFACE_API_KEY is missing.")
         return "I am currently under maintenance. Please check back later!"
 
     # 1. Save the user's incoming message to the database immediately
@@ -24,11 +25,11 @@ async def generate_ai_response(
     # 2. Fetch the user's permanent history from the database
     history = await get_conversation_history(user_phone)
 
-    url = "https://openrouter.ai/api/v1/chat/completions"
+    # Updated to the Hugging Face Serverless Inference Chat URL
+    url = "https://api-inference.huggingface.co/v1/chat/completions"
+    
     headers = {
-        "Authorization": f"Bearer {settings.OPENROUTER_API_KEY}",
-        "HTTP-Referer": "http://localhost:8000", 
-        "X-Title": settings.PROJECT_NAME,
+        "Authorization": f"Bearer {settings.HUGGINGFACE_API_KEY}",
         "Content-Type": "application/json"
     }
     
