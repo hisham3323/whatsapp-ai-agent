@@ -9,7 +9,7 @@ from alembic import context
 
 # --- Import our application settings, Base, and Models ---
 from app.core.config import settings
-from app.db.database import Base
+from app.core.database import Base
 from app.models import * # This line ensures Alembic sees our schema!
 
 # this is the Alembic Config object, which provides

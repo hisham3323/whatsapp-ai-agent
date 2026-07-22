@@ -1,8 +1,6 @@
-version: '3.8'
-
 services:
   db:
-    image: postgres:15-alpine
+    image: pgvector/pgvector:pg15
     container_name: whatsapp_agent_db
     restart: always
     environment:
@@ -22,6 +20,21 @@ services:
       - "6379:6379"
     volumes:
       - redis_data:/data
+
+  app:
+    build: .
+    container_name: whatsapp_agent_app
+    restart: always
+    depends_on:
+      - db
+      - redis
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/whatsapp_agent
+      REDIS_URL: redis://redis:6379/0
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
 
 volumes:
   postgres_data:

@@ -1,1 +1,39 @@
-{"messaging_product": "whatsapp", "to": "201140847661", "type": "template", "template": {"name": "hello_world", "language": {"code": "en_US"}}}
+{
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "id": "WHATSAPP_BUSINESS_ACCOUNT_ID",
+      "changes": [
+        {
+          "value": {
+            "messaging_product": "whatsapp",
+            "metadata": {
+              "display_phone_number": "15555555555",
+              "phone_number_id": "123456789"
+            },
+            "contacts": [
+              {
+                "profile": {
+                  "name": "John Doe"
+                },
+                "wa_id": "201140847661"
+              }
+            ],
+            "messages": [
+              {
+                "from": "201140847661",
+                "id": "wamid.HBgL...test_message_id_3",
+                "timestamp": "1671111111",
+                "text": {
+                  "body": "Hi, do you have any candles?"
+                },
+                "type": "text"
+              }
+            ]
+          },
+          "field": "messages"
+        }
+      ]
+    }
+  ]
+}

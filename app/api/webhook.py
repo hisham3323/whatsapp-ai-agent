@@ -4,14 +4,14 @@ from fastapi.responses import PlainTextResponse
  
 from app.core.config import settings
 from app.schemas.whatsapp import WhatsAppWebhookPayload
-from app.services.webhook_service import is_message_processed
-from app.services.ai_service import generate_ai_response
+from app.core.database import AsyncSessionLocal
+from app.services.ai_service import process_message
 from app.services.whatsapp_service import send_whatsapp_message
-from app.services.db_service import get_inventory_list
- 
+from app.services.webhook_service import is_message_processed
+
 logger = logging.getLogger(__name__)
 router = APIRouter()
- 
+
 @router.get("/webhook")
 async def verify_webhook(
     mode: str = Query(None, alias="hub.mode"),
@@ -33,29 +33,21 @@ async def verify_webhook(
         status_code=status.HTTP_400_BAD_REQUEST, 
         detail="Missing parameters"
     )
- 
+
 async def process_and_reply(sender_phone: str, user_text: str):
     """
-    Background task to handle the heavy lifting: talking to AI and sending the reply.
+    Background task to handle the heavy lifting: talking to the agent and sending the reply.
     """
-    # 1. Fetch the live inventory from the PostgreSQL database
-    inventory_context = await get_inventory_list()
-    
-    # 2. Give the AI its personality AND the live store data
-    system_prompt = (
-        "You are a friendly and helpful AI shopping assistant for our store. "
-        "Keep your answers concise, conversational, and helpful. "
-        "When a user asks about products, only recommend items from the inventory below. "
-        f"\n\n{inventory_context}"
-    )
-    
-    # 3. Generate the AI response
-    logger.info(f"Generating AI response for {sender_phone}...")
-    ai_reply = await generate_ai_response(user_text, system_prompt, sender_phone)
-    
-    # 4. Send the reply back to the user
-    logger.info(f"Sending reply to {sender_phone}...")
-    await send_whatsapp_message(sender_phone, ai_reply)
+    async with AsyncSessionLocal() as db:
+        try:
+            # 1. Run the agent (this handles history, tool calls, and DB persistence)
+            ai_reply = await process_message(db, sender_phone, user_text)
+            
+            # 2. Send the reply back to the user
+            logger.info(f"Sending reply to {sender_phone}...")
+            await send_whatsapp_message(sender_phone, ai_reply)
+        except Exception as e:
+            logger.error(f"Error in process_and_reply for {sender_phone}: {str(e)}", exc_info=True)
  
 @router.post("/webhook")
 async def receive_message(payload: WhatsAppWebhookPayload, background_tasks: BackgroundTasks):
@@ -72,6 +64,7 @@ async def receive_message(payload: WhatsAppWebhookPayload, background_tasks: Bac
                         if await is_message_processed(msg_id):
                             continue 
                             
+                        # Use from_number attribute based on previous view
                         sender_phone = message.from_number
                         
                         # We only process text messages for now
@@ -80,12 +73,10 @@ async def receive_message(payload: WhatsAppWebhookPayload, background_tasks: Bac
                             logger.info(f"New text message from {sender_phone}: {user_text}")
                             
                             # 2. Hand off to background task
-                            # This allows us to return the 200 OK to Meta instantly
                             background_tasks.add_task(process_and_reply, sender_phone, user_text)
                         else:
                             logger.info(f"Received non-text message type: {message.type}. Ignoring for now.")
  
-        # Instantly return success to Meta
         return {"status": "success"}
     
     except Exception as e:
